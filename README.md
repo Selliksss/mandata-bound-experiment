@@ -17,8 +17,13 @@ Target: `mandataformat/mandata` at `0e441fbab3d141026d45c87d627ed2bf18467589`, s
 4. `docs/RESULT.md` and `docs/REPORT.html` - the result, reported with the same specificity whether it
    holds or breaks.
 
-**Result: 21/21 cases matched, 7/7 on the correct subject, 4/4 defects caught or refused by the gate.**
-One integration hazard named, and not claimed as a defect. See `docs/REPORT.html`.
+**Result: 44/44 registered cases matched across two sets, 7/7 on the correct subject, 4/4 defects caught
+or refused by the gate.** One integration hazard named, and not claimed as a defect. See
+`docs/REPORT.html`.
+
+**Retested against v0.4.29** (`3210e8bb`), the release the maintainer cut after this work, at his
+invitation: 44/44 again, no regression, all four gaps closed in the draft, and one finding of the same
+class as the rest reported rather than left. See `docs/RETEST-v0.4.29.md`.
 
 ## What it is not
 
