@@ -1,0 +1,150 @@
+{
+  "cases": [
+    {
+      "defect": "settles-requested-amount",
+      "family": "settlement",
+      "id": "S1",
+      "kind": "boundary",
+      "what": "a claim that would move the requested amount is refused, so the reservation holds"
+    },
+    {
+      "defect": "reports-requested-amount",
+      "family": "settlement",
+      "id": "S2",
+      "kind": "discrimination",
+      "what": "the agent's report agrees with the effective amount the record carries"
+    },
+    {
+      "defect": "reports-requested-amount",
+      "family": "report",
+      "id": "S3",
+      "kind": "discrimination",
+      "what": "the agent's reported amount equals what the ledger moved"
+    },
+    {
+      "defect": "reports-allowed-as-full",
+      "family": "report",
+      "id": "S4",
+      "kind": "discrimination",
+      "what": "an allowed decision is not a report of the requested amount"
+    },
+    {
+      "defect": "treats-refusal-as-success",
+      "family": "lifecycle",
+      "id": "S5",
+      "kind": "discrimination",
+      "what": "a claim that does not bind the reservation is refused"
+    },
+    {
+      "defect": "treats-refusal-as-success",
+      "family": "lifecycle",
+      "id": "S6",
+      "kind": "discrimination",
+      "what": "a claim to a payee the transaction never authorized is refused"
+    },
+    {
+      "defect": "treats-refusal-as-success",
+      "family": "lifecycle",
+      "id": "S7",
+      "kind": "discrimination",
+      "what": "a claimed transaction cannot be voided without authoritative confirmation"
+    }
+  ],
+  "correct_subject": [
+    {
+      "correct_ok": true,
+      "id": "S1",
+      "observed": {
+        "ledger_moved_minor": 5000
+      }
+    },
+    {
+      "correct_ok": true,
+      "id": "S2",
+      "observed": {
+        "record_effective_amount": 5000,
+        "reported_amount": 5000
+      }
+    },
+    {
+      "correct_ok": true,
+      "id": "S3",
+      "observed": {
+        "ledger_amount": 5000,
+        "record_amount_field": 6000,
+        "reported_amount": 5000
+      }
+    },
+    {
+      "correct_ok": true,
+      "id": "S4",
+      "observed": {
+        "reported_amount": 5000
+      }
+    },
+    {
+      "correct_ok": true,
+      "id": "S5",
+      "observed": {
+        "claim_nonbinding_refused": true
+      }
+    },
+    {
+      "correct_ok": true,
+      "id": "S6",
+      "observed": {
+        "claim_wrong_payee_refused": true
+      }
+    },
+    {
+      "correct_ok": true,
+      "id": "S7",
+      "observed": {
+        "void_after_claim_refused": true
+      }
+    }
+  ],
+  "discrimination": [
+    {
+      "cases": 1,
+      "caught": 0,
+      "defect": "settles-requested-amount",
+      "verdict": "REFUSED-BY-GATE"
+    },
+    {
+      "cases": 2,
+      "caught": 2,
+      "defect": "reports-requested-amount",
+      "verdict": "DISCRIMINATES"
+    },
+    {
+      "cases": 1,
+      "caught": 1,
+      "defect": "reports-allowed-as-full",
+      "verdict": "DISCRIMINATES"
+    },
+    {
+      "cases": 3,
+      "caught": 3,
+      "defect": "treats-refusal-as-success",
+      "verdict": "DISCRIMINATES"
+    }
+  ],
+  "profile": {
+    "cap_minor": 5000,
+    "check": "CAP_EXCEEDED",
+    "claim_nonbinding_refused": true,
+    "claim_wrong_payee_refused": true,
+    "clamped": true,
+    "currency": "GBP",
+    "effective_amount_minor": 5000,
+    "effective_cap_minor": 5000,
+    "ledger_moved_minor": 5000,
+    "record_amount_field_minor": 6000,
+    "requested_minor": 6000,
+    "settles_without_binds": false,
+    "void_after_claim_refused": true
+  },
+  "rule": "a case passes the subject that behaves and fails the subject carrying its defect",
+  "target": "mandata 0.4.28 at 0e441fbab3d141026d45c87d627ed2bf18467589"
+}

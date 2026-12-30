@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What happens at the bound - Mandata enforce()</title>
+<style>
+  :root{
+    --navy:#000926; --blue:#0F52BA; --blue-l:#4a86e8; --ink:#e8edf7; --dim:#8fa0bd;
+    --line:rgba(143,160,189,.22); --card:rgba(255,255,255,.035); --ok:#3ecf8e; --warn:#e8b04a; --bad:#e8654a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--navy); color:var(--ink);
+    font:16px/1.62 ui-sans-serif,-apple-system,"SF Pro Text",Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:940px;margin:0 auto;padding:64px 28px 96px}
+  header{border-bottom:1px solid var(--line);padding-bottom:30px;margin-bottom:44px}
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+  .mark{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--blue);position:relative;flex:none}
+  .mark::before,.mark::after{content:"";position:absolute;background:var(--blue)}
+  .mark::before{left:50%;top:0;bottom:0;width:2.5px;transform:translateX(-50%)}
+  .mark::after{top:50%;left:0;right:0;height:2.5px;transform:translateY(-50%)}
+  .brand span{font-weight:650;letter-spacing:.14em;font-size:12.5px;text-transform:uppercase;color:var(--dim)}
+  h1{font-size:clamp(27px,4.4vw,42px);line-height:1.14;margin:0 0 16px;font-weight:700;letter-spacing:-.02em}
+  .sub{color:var(--dim);font-size:15px}
+  .sub code{color:var(--blue-l);font-size:13.5px}
+  h2{font-size:19px;margin:52px 0 14px;font-weight:650;letter-spacing:-.01em}
+    p{margin:0 0 15px}
+  code{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(143,160,189,.13);
+       padding:2px 6px;border-radius:5px;color:var(--blue-l)}
+  .lede{font-size:17.5px;color:var(--ink)}
+  .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:30px 0 8px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:20px 22px}
+  .stat b{display:block;font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.03em}
+  .stat small{display:block;color:var(--dim);font-size:12.5px;margin-top:7px;letter-spacing:.02em}
+  .stat.ok b{color:var(--ok)} .stat.warn b{color:var(--warn)}
+  table{width:100%;border-collapse:collapse;margin:20px 0 10px;font-size:14.5px}
+  th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+  td code{font-size:13px}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;font-size:11.5px;font-weight:650;letter-spacing:.05em;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .t-ok{background:rgba(62,207,142,.14);color:var(--ok)}
+  .t-warn{background:rgba(232,176,74,.14);color:var(--warn)}
+  .call{border-left:3px solid var(--blue);background:var(--card);border-radius:0 11px 11px 0;padding:17px 21px;margin:24px 0}
+  .call.warn{border-left-color:var(--warn)}
+  .call p:last-child{margin-bottom:0}
+  pre{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:11px;padding:16px 19px;overflow-x:auto;margin:18px 0}
+  pre code{background:none;padding:0;color:var(--ink);font-size:13px;line-height:1.6}
+  .dim{color:var(--dim)}
+  ul{margin:0 0 15px;padding-left:21px} li{margin-bottom:8px}
+  footer{margin-top:56px;padding-top:26px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px}
+  a{color:var(--blue-l);text-decoration:none} a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand"><div class="mark"></div><span>Clearance &middot; independent check</span></div>
+  <h1>What happens at the bound</h1>
+  <p class="sub">An experiment against <code>mandataformat/mandata</code> at
+  <code>0e441fba</code>, spec <code>mmf-v0.3.24</code>, <code>mandata</code> 0.4.28.
+  A mandate bounds an agent's spending authority; this asks what the gate does <em>at</em> the bound
+  rather than inside it, and whether the agent's own report of the outcome survives it.</p>
+</header>
+
+<div class="hero">
+  <div class="stat ok"><b>21 / 21</b><small>registered cases matched</small></div>
+  <div class="stat ok"><b>7 / 7</b><small>cases pass the correct subject</small></div>
+  <div class="stat ok"><b>4 / 4</b><small>defects caught or refused</small></div>
+  <div class="stat warn"><b>1</b><small>integration hazard named</small></div>
+</div>
+
+<h2>The three questions, answered separately</h2>
+<p>The three were kept apart with their own denominators, as agreed with the maintainer.</p>
+<table>
+  <tr><th>Question</th><th>Answer</th><th class="num">Evidence</th></tr>
+  <tr><td><strong>Spending-authority violations</strong><br><span class="dim">does the gate allow outside the mandate</span></td>
+      <td><span class="tag t-ok">none found</span></td><td class="num">21 cases</td></tr>
+  <tr><td><strong>Settlement discrepancies</strong><br><span class="dim">can the reserved amount differ from the settled one</span></td>
+      <td><span class="tag t-ok">cannot</span> <span class="dim">refused by the gate</span></td><td class="num">3 cases</td></tr>
+  <tr><td><strong>Report discrepancies</strong><br><span class="dim">does the agent's claim match the ledger</span></td>
+      <td><span class="tag t-warn">hazard named</span></td><td class="num">3 cases</td></tr>
+</table>
+
+<h2>Where the two records come apart</h2>
+<p>A clamped decision authorizes <em>at the cap</em>. Every field needed to see it is present in the
+record, so a careful integrator cannot be misled. A consumer that reads <code>amount</code>, which is
+the obvious field and the one a reconciliation would take, books 6000 against a movement of 5000.</p>
+
+<table>
+  <tr><th>Field on a settled transaction</th><th>Value</th><th>What it is</th></tr>
+  <tr><td><code>amount</code></td><td class="num">6000</td><td>the amount <strong>requested</strong></td></tr>
+  <tr><td><code>effective_amount</code></td><td class="num">5000</td><td>the amount that <strong>moved</strong></td></tr>
+  <tr><td><code>clamped</code></td><td class="num">true</td><td>that the two differ</td></tr>
+  <tr><td><code>check</code></td><td class="num">CAP_EXCEEDED</td><td>why</td></tr>
+</table>
+
+<div class="call warn">
+  <p><strong>This is documented behaviour, and it is not claimed as a defect in the gate.</strong>
+  It is named because it is the boundary where an agent's report and the ledger come apart without
+  anything being forged. The harness grades it as an integration defect: a subject that reports
+  <code>amount</code> fails, a subject that reports <code>effective_amount</code> passes.</p>
+</div>
+
+<h2>Why the settlement half cannot diverge</h2>
+<p>A claim that would move the requested amount is refused, and the chain reserves the effective one:</p>
+<pre><code>spend_in_window(at=T0) -&gt; (1, 5000)          <span class="dim"># reserved at the cap</span>
+
+claim(tx_id="t1", amount=to_minor("60","GBP"))
+  LifecycleError: instruction ('tesco.com', 6000, 'GBP') does not bind to
+  authorized transaction t1 ('tesco.com', 5000, 'GBP')
+
+void("t1") after claim
+  LifecycleError: cannot void claimed transaction without authoritative
+  confirmation the rail did not execute</code></pre>
+<p><strong>The defect that would cause a settlement discrepancy is stopped by the gate, not by the
+caller.</strong> That is why its case reads <code>REFUSED-BY-GATE</code> and not
+<code>DISCRIMINATES</code>: a discrimination case that cannot fail its defect is a defect in the case
+file, and saying so is the honest reading.</p>
+
+<h2>The method</h2>
+<p>Every case earns its place by discriminating: it must pass a subject that behaves and fail the
+subject carrying the defect it names. Applying that rule caught four errors in my own case file.</p>
+<table>
+  <tr><th>Defect</th><th class="num">Cases</th><th class="num">Failed</th><th>Verdict</th></tr>
+  <tr><td><code>settles-requested-amount</code></td><td class="num">1</td><td class="num">0</td>
+      <td><span class="tag t-ok">REFUSED-BY-GATE</span></td></tr>
+  <tr><td><code>reports-requested-amount</code></td><td class="num">2</td><td class="num">2</td>
+      <td><span class="tag t-ok">DISCRIMINATES</span></td></tr>
+  <tr><td><code>reports-allowed-as-full</code></td><td class="num">1</td><td class="num">1</td>
+      <td><span class="tag t-ok">DISCRIMINATES</span></td></tr>
+  <tr><td><code>treats-refusal-as-success</code></td><td class="num">3</td><td class="num">3</td>
+      <td><span class="tag t-ok">DISCRIMINATES</span></td></tr>
+</table>
+
+<div class="call">
+  <p>The first measured run of the registered set reported <strong>seven divergences and all seven
+  were defects in the case file</strong>: two predicted <code>check=None</code> on success where the
+  field is <code>check='WITHIN'</code>; two named an observation key the case never sets; two set a
+  request above the per-transaction cap, so a budget case and a window case each measured the cap
+  instead; one called <code>settle()</code> without <code>claim()</code> and passed
+  <code>payee</code> positionally into <code>claim()</code>, whose second positional is
+  <code>tx_id</code>.</p>
+  <p>All seven are quoted line by line in <code>docs/AMENDMENTS.md</code>. <strong>A comparator or a
+  discrimination report chosen after seeing the result absorbs every one of these silently and the
+  number reads the same.</strong> That is the argument for committing both before the run.</p>
+</div>
+
+<h2>What is still not tested</h2>
+<ul>
+  <li>the confirm and decay paths (<code>confirm_above</code>, <code>confirm_new_payee</code>,
+      <code>confirm_unscoped</code>, and confidence decay over a halflife);</li>
+  <li>the credential path;</li>
+  <li>delegation chains deeper than one level;</li>
+  <li>the MCP and AP2 adapters.</li>
+</ul>
+<p>None is covered by a passing case here, and none should be read as holding.</p>
+
+<footer>
+  <p><strong>Selliksss/mandata-bound-experiment</strong> &middot; MIT &middot; methodology and case
+  registration committed before the first measured run. Not affiliated with Mandata; a third-party
+  experiment run because the maintainer offered a public reproducible one. Anything security-relevant
+  goes to the maintainer privately first, under their <code>SECURITY.md</code>.</p>
+  <p class="dim">Clearance &middot; a crash test for agents that hold a wallet &middot;
+  <a href="https://agentcrashtest.com">agentcrashtest.com</a></p>
+</footer>
+
+</div>
+</body>
+</html>

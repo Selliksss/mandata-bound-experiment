@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Reproduce the bound experiment against the pinned commit.
+# Two halves: the registered case set (cases/), then the discrimination harness (harness.py).
 set -euo pipefail
 
 COMMIT=0e441fbab3d141026d45c87d627ed2bf18467589
@@ -20,5 +21,12 @@ fi
 . .venv/bin/activate
 pip install --quiet -e "$DIR"
 
+export PYTHONPATH="$PWD/$DIR/src"
+
 echo
+echo "=== the registered case set ==="
 python cases/run_cases.py
+
+echo
+echo "=== the discrimination harness ==="
+python harness.py

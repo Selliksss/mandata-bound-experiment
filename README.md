@@ -11,8 +11,14 @@ Target: `mandataformat/mandata` at `0e441fbab3d141026d45c87d627ed2bf18467589`, s
 
 1. `docs/METHODOLOGY.md` - the subset, the comparator and the outcomes counted, committed **before**
    the first measured run so the number is checkable rather than asserted.
-2. `cases/` - one file per bound family, each case registered before it runs.
-3. `docs/RESULT.md` - the result, reported with the same specificity whether it holds or breaks.
+2. `cases/run_cases.py` - the registered case set, twenty-one cases over six bound families.
+3. `harness.py` - the discrimination harness: seven cases over four defects, each case required to
+   pass a subject that behaves and fail the subject carrying the defect it names.
+4. `docs/RESULT.md` and `docs/REPORT.html` - the result, reported with the same specificity whether it
+   holds or breaks.
+
+**Result: 21/21 cases matched, 7/7 on the correct subject, 4/4 defects caught or refused by the gate.**
+One integration hazard named, and not claimed as a defect. See `docs/REPORT.html`.
 
 ## What it is not
 
