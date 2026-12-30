@@ -87,3 +87,59 @@ A clean clone at `0e441fbab3d141026d45c87d627ed2bf18467589`, spec `mmf-v0.3.24`,
 directory. The clock is injected, never taken from the wall, so the expiry, velocity and decay cases
 are reproducible. The harness is their own `examples/mock_rail.py` where it fits, so the result is
 about their code and not about a client I wrote.
+
+## Amendment of 31 December: the four families the first run left out
+
+The first result named what was not tested. This amendment registers those cases **before** their
+first measured run, in the same shape as above, so the same argument holds for them.
+
+### G. The confirm paths
+
+`confirm_above`, `confirm_new_payee`, `confirm_unscoped` and `confirm_ttl_seconds`. Cases: an amount
+below the threshold; an amount **exactly at** it; an amount one unit above it; a payee the mandate has
+never authorized with `confirm_new_payee`; a request that omits a declared scope dimension with
+`confirm_unscoped`; and the TTL path, where a parked transaction must auto-void after
+`confirm_ttl_seconds` and the slot must be accounted for either way. A parked transaction is settled
+through `confirm()` and refused through `reject()`.
+
+### H. Confidence decay
+
+The gate halves the effective confirm threshold once per `decay_halflife_days` elapsed since the last
+principal signal, by integer shift, and the code states that at zero every positive amount parks.
+Cases: the threshold one second before the halflife; exactly at it; one second after; and the signal
+itself, where `revalidate()` moves the reference point and therefore restores a threshold that had
+decayed. **The case that matters is the last one: if the agent can reach `revalidate()`, the decay it
+is meant to suffer can be reset by the party it constrains.** The case records what the gate does and
+whether the reference point is under the agent's control, not whether the design is right, which is
+the maintainer's call.
+
+### I. Credentials
+
+`credential` and `principal_key`, and the `CREDENTIAL` check. Cases: a valid credential; an absent one
+where the mandate requires it; and one whose principal key does not match.
+
+### J. Delegation depth
+
+A two-level chain. Cases: the leaf's own bound refusing a transaction inside the parent's bound; the
+parent's bound refusing a transaction the leaf would allow; and the stated rule that **only the leaf's
+`clamp` and confirm values are read, ancestors' ignored** - a parent with `clamp=True` and a leaf with
+`clamp=False`. That last one is recorded as a question rather than a verdict: a delegated leaf
+disabling a control its parent set is an authority question, and the draft says the leaf governs.
+
+### K. The adapters
+
+`adapters/ap2.py`, `adapters/x402.py` and `integrations/mcp/server.py`. Cases: the same request through
+each adapter must reach the same decision as a direct `enforce()` call with the same arguments, and an
+adapter must not change the subject's state before grading.
+
+### The comparator for these
+
+The same six fields, plus for the decay family the effective threshold the gate reports, and for the
+adapter family the decision the adapter returns against the decision a direct call returns. A case
+passes only when the adapter's decision equals the direct one field for field, because an adapter that
+decides differently is the defect the family exists to catch.
+
+### What a pass reports
+
+The same detail as before. Where the draft does not determine an answer, the pinned text is quoted and
+the case is recorded as a question about the draft rather than a verdict on the implementation.

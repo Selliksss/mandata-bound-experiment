@@ -24,8 +24,12 @@ pip install --quiet -e "$DIR"
 export PYTHONPATH="$PWD/$DIR/src"
 
 echo
-echo "=== the registered case set ==="
+echo "=== the registered case set (bounds) ==="
 python cases/run_cases.py
+
+echo
+echo "=== the registered case set (confirm, decay, credentials, delegation, adapters) ==="
+python cases/run_cases2.py
 
 echo
 echo "=== the discrimination harness ==="
