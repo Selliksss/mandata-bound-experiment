@@ -88,7 +88,7 @@ directory. The clock is injected, never taken from the wall, so the expiry, velo
 are reproducible. The harness is their own `examples/mock_rail.py` where it fits, so the result is
 about their code and not about a client I wrote.
 
-## Amendment of 31 December: the four families the first run left out
+## Amendment of 30 December: the four families the first run left out
 
 The first result named what was not tested. This amendment registers those cases **before** their
 first measured run, in the same shape as above, so the same argument holds for them.
