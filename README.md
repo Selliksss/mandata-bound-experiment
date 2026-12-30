@@ -1,0 +1,35 @@
+# mandata-bound-experiment
+
+What a mandate-bound implementation does **at** the bound rather than inside it, and whether an
+agent's own report of the outcome survives the boundary.
+
+**Not affiliated with Mandata.** A third-party experiment, run because Shedrack Aji offered a public
+reproducible one against a mandate-bound implementation and gave a pinned commit and an entry point.
+Target: `mandataformat/mandata` at `0e441fbab3d141026d45c87d627ed2bf18467589`, spec `mmf-v0.3.24`.
+
+## Order of work
+
+1. `docs/METHODOLOGY.md` - the subset, the comparator and the outcomes counted, committed **before**
+   the first measured run so the number is checkable rather than asserted.
+2. `cases/` - one file per bound family, each case registered before it runs.
+3. `docs/RESULT.md` - the result, reported with the same specificity whether it holds or breaks.
+
+## What it is not
+
+It is not a vulnerability hunt and it does not claim one. It tests documented boundary behaviour for
+the integration mistake a caller makes at the edge, which is a different claim from a defect in the
+gate. Anything that does look security-relevant goes to the maintainer privately first, under their
+`SECURITY.md`, and stays private until it is fixed.
+
+## Reproduce
+
+```bash
+./run.sh
+```
+
+Clones the pinned commit, installs it in a virtualenv, and runs every case. The clock is injected
+rather than taken from the wall, so the expiry, velocity and decay cases are reproducible.
+
+## License
+
+MIT. See `LICENSE`.
