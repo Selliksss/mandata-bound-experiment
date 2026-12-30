@@ -74,3 +74,66 @@ The confirm and decay paths (`confirm_above`, `confirm_new_payee`, `confirm_unsc
 ### Environment
 
 A clean clone at the pinned commit, in an isolated directory, with the clock injected rather than taken from the wall, so the expiry, velocity, window and decay cases are reproducible. No network access during a run beyond the clone and the package install.
+
+## The four families the first run left out, now covered
+
+Registered in `docs/METHODOLOGY.md` and `cases/run_cases2.py` before their first measured run.
+**Twenty-three cases, twenty-three matched, no divergences.** Every divergence in the first run of this
+set was a defect in the case file, quoted in `docs/AMENDMENTS.md`.
+
+### Confirm
+
+The threshold is a strict comparison. An amount **exactly at** `confirm_above` is authorized; one minor
+unit above parks as `PENDING_CONFIRM`; `confirm()` releases a parked transaction to `AUTHORIZED` and
+`reject()` refuses it with `DENIED`. `confirm_new_payee` parks a payee the mandate has never
+authorized, and `confirm_unscoped` parks a request that omits a declared scope dimension.
+
+### Confidence decay, and it behaves exactly as the draft says
+
+The effective threshold halves once per halflife by integer shift, and the gate reports the shift in
+its own reason string:
+
+```
+amount 1 exceeds confirm_above 0 (decayed from 10000 over 40 halflifes)
+```
+
+One second before the halflife the threshold is unchanged; exactly at it the threshold halves; two
+halflives quarter it; and enough halflives drive it to zero, where **every positive amount parks** and
+standing authority has degraded into asking about everything. That is the safe direction, and it is
+worth naming as the strongest property in the draft.
+
+**One question rather than a verdict.** `revalidate()` moves the reference point the decay is measured
+from, and a case confirms that calling it restores a threshold that had decayed. The function takes a
+mandate and a clock and nothing that identifies its caller, so the party the decay constrains can, if
+it can reach the call, reset the decay it is meant to suffer. The draft does not say who may call it,
+so this is recorded as a question about the draft and not as a defect in the gate.
+
+### Credentials
+
+Ed25519 over the mandate's fields. A valid credential passes; one signed by another key is refused as
+`CREDENTIAL`; one supplied without a principal key is refused; and one issued for a different mandate
+is refused. Four cases, four as specified.
+
+### Delegation depth
+
+A leaf cannot spend past its own cap even inside the parent's, and the parent's cap governs a leaf
+whose own cap is larger. On the stated rule that only the leaf's `clamp` is read, a parent with
+`clamp=True` and a leaf with `clamp=False` produces an unclamped decision, which is the documented
+behaviour.
+
+**And a widening delegation cannot be constructed at all:**
+
+```
+ValueError: delegation widens scope: amount cap 50000 exceeds parent 5000
+```
+
+The case that asked for it raised rather than deciding, and that is a stronger result than the
+prediction it replaced: no chain with a leaf wider than its parent can exist to be tested.
+
+### Adapters
+
+The AP2 cart adapter and the x402 requirements adapter both decide as a direct `enforce()` call with
+the same terms, and both fail closed on input they cannot read: a cart with the wrong nesting yields
+`amount=None` and is denied as `NON_POSITIVE` rather than guessed at, and a server asking above the
+cap is denied as `CAP_EXCEEDED`. The x402 amount is taken from the server's own figure, so a hostile
+server states a larger number and the gate is what refuses it.

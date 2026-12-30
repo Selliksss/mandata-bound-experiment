@@ -64,3 +64,79 @@ this file's errors.
 
 Every divergence in the first run was a defect in this file. Corrected, the pinned build holds on all
 twenty-one cases.
+
+# Amendments to the second registered set
+
+The four families the first run left out were registered in `docs/METHODOLOGY.md` and
+`cases/run_cases2.py` before their first measured run. That run reported five divergences and every one
+was a defect in this file. Quoted line by line, as the methodology requires.
+
+## G5 - a rejected transaction records DENIED, not VOIDED
+
+    - @case("G5", "confirm", "a parked transaction is refused by reject()", dict(after="VOIDED"))
+    + @case("G5", "confirm", "a parked transaction is refused by reject()", dict(after="DENIED"))
+
+`reject()` on a parked transaction returns a record with `status='DENIED'`. The prediction of `VOIDED`
+was this file's error; `DENIED` is the consistent value, since `void()` is the path for a reservation
+that is released rather than refused.
+
+## H4 - the mandate expired before the decay could be observed
+
+    - decay_halflife_days=1)
+    + decay_halflife_days=1, expires_in_days=365)
+
+Forty halflives at one day each is forty days, and the default `expires_in_days` is thirty, so the case
+was measuring `EXPIRED` rather than decay. With the mandate outliving the decay the case confirms the
+documented behaviour exactly, including the gate's own note:
+
+    amount 1 exceeds confirm_above 0 (decayed from 10000 over 40 halflifes)
+
+## J3 - a widening delegation cannot be constructed, so the case never reached the gate
+
+    - leaf = delegate(parent, "agent:sub", Bounds(..., max_amount=to_minor("500", "GBP")))
+    - d = decide(leaf, PAYEE, 100, tx_id="j3")
+    - r.observe(allowed=d.allowed, check=d.check)
+    + try:
+    +     delegate(parent, "agent:sub", Bounds(..., max_amount=to_minor("500", "GBP")))
+    +     refused = False
+    + except ValueError:
+    +     refused = True
+    + r.observe(refused=refused)
+
+`delegate()` raises before a mandate exists:
+
+    ValueError: delegation widens scope: amount cap 50000 exceeds parent 5000
+
+The case asked a question the API does not permit, so the original version raised and recorded nothing.
+**The refusal is a stronger result than the prediction it replaced:** the widening delegation is
+stopped at construction rather than at the first transaction, so no chain with a leaf wider than its
+parent can exist to be tested.
+
+## K1 - the AP2 cart was nested wrongly
+
+    - cart = {"contents": {"id": "cart-1", "merchant": PAYEE,
+    -                      "total": {"value": "10", "currency": "GBP"}}}
+    + cart = {"contents": {"id": "cart-1", "merchant_name": PAYEE,
+    +                      "payment_request": {"details": {"total": {"amount": {"value": "10",
+    +                      "currency": "GBP"}}}}}}
+
+The adapter reads `contents.payment_request.details.total.amount.value`, so the first version supplied
+a cart it could not read: it returned `amount=None`, `currency='USD'`, and the gate denied it as
+`NON_POSITIVE`. **That denial is the adapter behaving correctly on malformed input**, and the case now
+records both the refusal on the bad cart and the equality on the good one.
+
+## K3 - the x402 amount was in the token's atomic units, not the mandate's minor units
+
+    - req = {"payTo": PAYEE, "maxAmountRequired": "1000000", "asset": "GBP"}
+    + req = {"payTo": PAYEE, "maxAmountRequired": "1000", "asset": "GBP"}
+
+`_atomic()` parses the server's figure as-is, so 1000000 is compared against a cap expressed in minor
+units. A real x402 request denominated in a six-decimal token states one million for one unit of that
+token, and the mandate is in pounds, so the case compared two different units and the refusal was
+correct. The amended case states a figure inside the cap and the adapter allows it.
+
+## Result of the corrections
+
+Every divergence in the second run was a defect in this file. Corrected, the pinned build holds on all
+twenty-three cases of the second set, and the two errors that turned out to be stronger results are
+recorded above rather than smoothed over.

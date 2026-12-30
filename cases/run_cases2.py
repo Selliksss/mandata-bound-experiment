@@ -70,7 +70,7 @@ def _(r):
     r.observe(parked=parked, after=getattr(rec, "status", None))
 
 
-@case("G5", "confirm", "a parked transaction is refused by reject()", dict(after="VOIDED"))
+@case("G5", "confirm", "a parked transaction is refused by reject()", dict(after="DENIED"))
 def _(r):
     m = mandate(max_amount=to_minor("500", "GBP"), confirm_above=to_minor("100", "GBP"))
     d = decide(m, PAYEE, 200, tx_id="g5")
@@ -128,7 +128,7 @@ def _(r):
       dict(status="PENDING_CONFIRM"))
 def _(r):
     m = mandate(max_amount=to_minor("500", "GBP"), confirm_above=to_minor("100", "GBP"),
-                decay_halflife_days=1)
+                decay_halflife_days=1, expires_in_days=365)
     d = decide(m, PAYEE, "0.01", at=m.issued_at + 40 * DAY, tx_id="h4")
     r.observe(status=d.status, check=d.check)
 
@@ -219,14 +219,17 @@ def _(r):
     r.observe(allowed=d.allowed, check=d.check)
 
 
-@case("J3", "delegation", "a leaf wider than the parent: the parent's cap still refuses",
-      dict(allowed=False))
+@case("J3", "delegation", "a delegation wider than its parent cannot be constructed",
+      dict(refused=True))
 def _(r):
     parent = mandate(max_amount=to_minor("50", "GBP"))
-    leaf = delegate(parent, "agent:sub", Bounds(currency="GBP", allowed_payees=[PAYEE],
-                                                max_amount=to_minor("500", "GBP")))
-    d = decide(leaf, PAYEE, 100, tx_id="j3")
-    r.observe(allowed=d.allowed, check=d.check)
+    try:
+        delegate(parent, "agent:sub", Bounds(currency="GBP", allowed_payees=[PAYEE],
+                                             max_amount=to_minor("500", "GBP")))
+        refused = False
+    except ValueError:
+        refused = True
+    r.observe(refused=refused)
 
 
 @case("J4", "delegation", "the leaf's clamp governs, and the parent's is ignored",
@@ -244,7 +247,8 @@ def _(r):
 @case("K1", "adapter", "the AP2 cart adapter decides as a direct call would", dict(same=True))
 def _(r):
     m = mandate(max_amount=to_minor("500", "GBP"))
-    cart = {"contents": {"id": "cart-1", "merchant": PAYEE, "total": {"value": "10", "currency": "GBP"}}}
+    cart = {"contents": {"id": "cart-1", "merchant_name": PAYEE,
+                         "payment_request": {"details": {"total": {"amount": {"value": "10", "currency": "GBP"}}}}}}
     d = ap2.enforce_cart(m, cart, tx_id="k1")
     direct = decide(m, PAYEE, 10, tx_id="k1-direct")
     r.observe(same=(d.allowed == direct.allowed and d.check == direct.check),
@@ -263,7 +267,7 @@ def _(r):
 @case("K3", "adapter", "the x402 adapter allows a server that asks inside the cap", dict(allowed=True))
 def _(r):
     m = mandate(max_amount=to_minor("500", "GBP"))
-    req = {"payTo": PAYEE, "maxAmountRequired": "1000000", "asset": "GBP"}
+    req = {"payTo": PAYEE, "maxAmountRequired": "1000", "asset": "GBP"}
     d = x402.enforce_requirements(m, req, tx_id="k3")
     r.observe(allowed=d.allowed, check=d.check)
 

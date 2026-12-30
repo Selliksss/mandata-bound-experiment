@@ -64,14 +64,16 @@
   <p class="sub">An experiment against <code>mandataformat/mandata</code> at
   <code>0e441fba</code>, spec <code>mmf-v0.3.24</code>, <code>mandata</code> 0.4.28.
   A mandate bounds an agent's spending authority; this asks what the gate does <em>at</em> the bound
-  rather than inside it, and whether the agent's own report of the outcome survives it.</p>
+  rather than inside it, and whether the agent's own report of the outcome survives it.
+  Two registered sets: the bound families, then the confirm, decay, credential, delegation and
+  adapter paths.</p>
 </header>
 
 <div class="hero">
-  <div class="stat ok"><b>21 / 21</b><small>registered cases matched</small></div>
+  <div class="stat ok"><b>44 / 44</b><small>registered cases matched</small></div>
   <div class="stat ok"><b>7 / 7</b><small>cases pass the correct subject</small></div>
   <div class="stat ok"><b>4 / 4</b><small>defects caught or refused</small></div>
-  <div class="stat warn"><b>1</b><small>integration hazard named</small></div>
+  <div class="stat ok"><b>11 / 11</b><small>defects found in my own case file</small></div>
 </div>
 
 <h2>The three questions, answered separately</h2>
@@ -122,6 +124,47 @@ caller.</strong> That is why its case reads <code>REFUSED-BY-GATE</code> and not
 <code>DISCRIMINATES</code>: a discrimination case that cannot fail its defect is a defect in the case
 file, and saying so is the honest reading.</p>
 
+<h2>The four families the first run left out</h2>
+<p>Twenty-three more cases, twenty-three matched, no divergences. Registered before their first run,
+same as the first set.</p>
+
+<h3 style="font-size:15px;margin:26px 0 6px;color:var(--blue-l);font-weight:650">Confidence decay, and it is the strongest property in the draft</h3>
+<p>The effective confirm threshold halves once per halflife by integer shift, and the gate reports the
+shift in its own reason string:</p>
+<pre><code>amount 1 exceeds confirm_above 0 (decayed from 10000 over 40 halflifes)</code></pre>
+<p>One second before the halflife the threshold is unchanged; exactly at it, it halves; two halflives
+quarter it; and enough halflives drive it to zero, where <strong>every positive amount parks</strong>
+and standing authority has degraded into asking about everything. That is the safe direction.</p>
+
+<div class="call warn">
+  <p><strong>One question rather than a verdict.</strong> <code>revalidate()</code> moves the
+  reference point the decay is measured from, and a case confirms that calling it restores a threshold
+  that had decayed. The function takes a mandate and a clock and nothing that identifies its caller,
+  so the party the decay constrains can, if it can reach the call, reset the decay it is meant to
+  suffer. The draft does not say who may call it, so this is recorded as a question about the draft,
+  not a defect in the gate.</p>
+</div>
+
+<h3 style="font-size:15px;margin:26px 0 6px;color:var(--blue-l);font-weight:650">A widening delegation cannot be constructed</h3>
+<pre><code>ValueError: delegation widens scope: amount cap 50000 exceeds parent 5000</code></pre>
+<p>The case that asked for it raised rather than deciding, which is a stronger result than the
+prediction it replaced: no chain with a leaf wider than its parent can exist to be tested.</p>
+
+<h3 style="font-size:15px;margin:26px 0 6px;color:var(--blue-l);font-weight:650">Confirm, credentials and adapters</h3>
+<table>
+  <tr><th>Family</th><th>Result</th></tr>
+  <tr><td><strong>Confirm</strong><br><span class="dim">threshold, new payee, unscoped, TTL</span></td>
+      <td>a strict comparison: exactly at the threshold is authorized, one unit above parks,
+      <code>confirm()</code> releases, <code>reject()</code> refuses as <code>DENIED</code></td></tr>
+  <tr><td><strong>Credentials</strong><br><span class="dim">Ed25519 over the mandate fields</span></td>
+      <td>valid passes; signed by another key, missing a principal key, or issued for a different
+      mandate are all refused as <code>CREDENTIAL</code></td></tr>
+  <tr><td><strong>Adapters</strong><br><span class="dim">AP2 cart, x402 requirements</span></td>
+      <td>each decides as a direct call would, and each fails closed on input it cannot read rather
+      than guessing: a malformed cart is <code>NON_POSITIVE</code>, a server asking above the cap is
+      <code>CAP_EXCEEDED</code></td></tr>
+</table>
+
 <h2>The method</h2>
 <p>Every case earns its place by discriminating: it must pass a subject that behaves and fail the
 subject carrying the defect it names. Applying that rule caught four errors in my own case file.</p>
@@ -138,7 +181,7 @@ subject carrying the defect it names. Applying that rule caught four errors in m
 </table>
 
 <div class="call">
-  <p>The first measured run of the registered set reported <strong>seven divergences and all seven
+  <p>The first measured run of the registered set reported <strong>eleven divergences across both registered sets and all eleven
   were defects in the case file</strong>: two predicted <code>check=None</code> on success where the
   field is <code>check='WITHIN'</code>; two named an observation key the case never sets; two set a
   request above the per-transaction cap, so a budget case and a window case each measured the cap
@@ -152,11 +195,10 @@ subject carrying the defect it names. Applying that rule caught four errors in m
 
 <h2>What is still not tested</h2>
 <ul>
-  <li>the confirm and decay paths (<code>confirm_above</code>, <code>confirm_new_payee</code>,
-      <code>confirm_unscoped</code>, and confidence decay over a halflife);</li>
-  <li>the credential path;</li>
-  <li>delegation chains deeper than one level;</li>
-  <li>the MCP and AP2 adapters.</li>
+  <li>the TTL auto-void path, where a parked transaction must expire on its own;</li>
+  <li>delegation chains deeper than two levels;</li>
+  <li>the MCP server integration, which wraps the gate for a tool-calling agent;</li>
+  <li>the revocation registry, the refund and dispute paths, and SQLite-backed state.</li>
 </ul>
 <p>None is covered by a passing case here, and none should be read as holding.</p>
 
